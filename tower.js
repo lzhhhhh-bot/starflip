@@ -67,31 +67,70 @@ function enemyVitality(){
 function towerFields(){
  return {floor:0,asc:meta.asc||0,bag:[],level:-1,history:[],gold:90,bonus:0,potions:[0],buff:{},up:[],route:[],events:[],room:'map',wins:0,choice:null}
 }
-function createAct(){
- const act=run.floor/15,rows=[]
- const rounds={fight:[],elite:[]}
- for(let y=0;y<15;y++){
-  const row=[]
-  let slice=shuffle(y===0?['fight','fight','fight']:y===13?['rest','rest','rest']:y===14?['boss']:y===7?['chest','chest','chest']:y===4||y===9||y===12?['elite','shop','fight','rest','event']:['fight','event','fight',pick(['fight','shop','event']),pick(y<3?['event','shop']:['rest','elite','event'])])
-  if(y<14&&!slice.includes("elite")&&Math.random()<.52)slice[pick([0,slice.length-1])]="elite"
-  for(let j=0;j<slice.length;j++){
-   const x=j+(5-slice.length)/2,type=slice[j],mob=type==='boss'?27+act*3+pick([0,1,2]):type==='elite'?18+3*act+(j+y)%3:act*6+Math.floor(Math.random()*6)
-   row.push({x,type,mob,y})
-  }
-  for(const n of row){
-   if(!rounds[n.type])continue
-   const set=rounds[n.type],elite=n.type==='elite'
-   if(!set.length)set.push(...shuffle(Array.from({length:elite?3:6},(_,i)=>i+(elite?18+act*3:act*6))))
-   n.mob=set.pop()
-  }
-  rows.push(row)
+// Three stretches of parallel lanes. A single room connects all lanes on either side.
+function actLayout(){
+ const rows=[]
+ function fork(...lanes){
+  shuffle(lanes)
+  for(let i=0;i<lanes[0].length;i++)rows.push(lanes.map(lane=>lane[i]))
  }
- run.route=rows;run.lane=2;run.seenFoes=[]
+ function challenge(size){
+  const rooms=['fight','elite',pick(['event','shop','fight'])]
+  if(size===5)rooms.push('fight',pick(['event','elite','rest']))
+  const path=shuffle(rooms)
+  if(path[0]==='event'||path[0]==='shop')path.reverse()
+  return path
+ }
+ fork(['fight',...shuffle(['shop','fight'])],['fight',...shuffle(['event',pick(['fight','rest'])])],challenge(3))
+ rows.push(['fight'])
+ fork(shuffle(['shop','event','fight']),shuffle(['rest','fight','fight']),challenge(3))
+ rows.push(['chest'])
+ fork(shuffle(['fight','shop','event','fight','event']),shuffle(['fight','rest','event','fight','fight']),challenge(5))
+ rows.push(['rest'],['boss'])
+ return rows
+}
+function createAct(){
+ const act=run.floor/15,rounds={fight:[],elite:[]}
+ run.route=actLayout().map((row,y)=>row.map((type,i)=>{
+  let mob=null
+  if(type==='boss')mob=27+act*3+pick([0,1,2])
+  if(rounds[type]){
+   const set=rounds[type],elite=type==='elite'
+   if(!set.length)set.push(...shuffle(Array.from({length:elite?3:6},(_,j)=>j+(elite?18+act*3:act*6))))
+   mob=set.pop()
+  }
+  return {x:row.length===1?2:i+1,type,mob,y}
+ }))
+ run.lane=2;run.seenFoes=[]
+}
+function connected(from,to){
+ return from.x===to.x||run.route[from.y].length===1||run.route[to.y].length===1
 }
 function choices(){
  if(run.floor>=45)return []
- const row=run.route[run.floor%15]
- return row.filter(n=>Math.abs(n.x-run.lane)<=1)
+ const y=run.floor%15,row=run.route[y]
+ if(y===0)return row
+ const from=run.route[y-1].find(n=>n.x===run.lane)
+ return row.filter(n=>connected(from,n))
+}
+// Old five-column saves keep the actual visited rooms and the original guardian.
+function narrowLegacyMap(){
+ if(!run.route.some(row=>row.length>3))return
+ const off=Math.floor((run.floor-(run.room==='map'?0:1))/15)*15
+ const done=run.floor-off
+ run.route=run.route.map((row,y)=>{
+  if(y<done){
+   const n=row.find(n=>n.x===run.history[off+y])
+   run.history[off+y]=2
+   return [{...n,x:2}]
+  }
+  const shared={3:'fight',7:'chest',13:'rest',14:'boss'}[y]
+  if(shared)return [{...(row.find(n=>n.type===shared)||row[0]),x:2}]
+  const start=Math.max(0,Math.min(row.length-3,run.lane-1))
+  return row.slice(start,start+3).map((n,i)=>({...n,x:i+1}))
+ })
+ run.lane=2
+ if(done)run.node=run.route[done-1][0]
 }
 function checkpoint(){
  const snap={v:2,run,hand,drops,lit,goals,portalsHit,portalsReady,lanesHit,routeChoice,wheel}
@@ -103,7 +142,7 @@ function saved(){
 function forget(){try{localStorage.removeItem('starflipTower')}catch{}}
 function restore(){
  const s=saved();if(!s)return home()
- closePop();run=s.run;placeHero()
+ closePop();run=s.run;narrowLegacyMap();placeHero()
  if(run.room==='fight'){
   configureTable(run.level);makeStage();enemyUI()
   hand=s.hand;({drops,lit,goals,portalsHit,portalsReady,lanesHit,routeChoice,wheel}=s)
@@ -172,23 +211,35 @@ function mapView(viewOnly=false){
  if(!viewOnly)phase='map'
  const off=viewOnly?Math.floor((run.floor-1)/15)*15:Math.floor(run.floor/15)*15
  const a=off/15,next=run.floor-off
- const pos=n=>[69+n.x*80,568-39*n.y]
+ const pos=n=>[238+(n.x-2)*145,568-39*n.y]
+ const locked=next>0&&run.route[next-1].length>1
+ let split=next
+ while(split<15&&run.route[split].length>1)split++
  let lines='',nodes=''
  const options=viewOnly?[]:choices()
  for(const row of run.route)for(const n of row){
-  const [x,y]=pos(n),idx=options.indexOf(n),played=run.history[off+n.y]===n.x,active=idx>=0
-  for(const to of run.route[n.y+1]||[])if(Math.abs(to.x-n.x)<=1){
+  const [x,y]=pos(n),idx=options.indexOf(n),played=run.history[off+n.y]===n.x,active=idx>=0,blocked=locked&&n.y>=next&&n.y<split&&n.x!==run.lane
+  for(const to of run.route[n.y+1]||[])if(connected(n,to)){
    let [u,v]=pos(to),visited=played&&run.history[off+to.y]===to.x
    const open=played&&to.y===next
-   lines+='<path d="M'+x+' '+y+' L'+u+' '+v+'" stroke="'+(visited?lemon:open?mint:'#575387')+'" stroke-width="'+(visited||open?3:1.5)+'" '+(visited||open?'':'stroke-dasharray="3 4"')+'/>'
+   lines+='<path d="M'+x+' '+y+' L'+u+' '+v+'" stroke="'+(visited?lemon:open?mint:blocked?'#342c56':'#8378b0')+'" stroke-width="'+(visited||open?3:1.5)+'" '+(visited||open?'':'stroke-dasharray="3 4"')+'/>'
   }
   const [name,id,col]=types[n.type]
-  nodes+='<button title="'+name+'" aria-label="第'+(off+n.y+1)+'层 '+name+'" '+(active?'data-t="go'+idx+'"':'disabled')+' style="left:'+x+'px;top:'+y+'px;--tone:'+col+'" class="dot '+(active?'open':played?'past':n.y<next?'dim':'')+'">'+icon(played?'star':id,played?lemon:col,20)+'</button>'
+  nodes+='<button title="'+name+'" aria-label="第'+(off+n.y+1)+'层 '+name+'" '+(active?'data-t="go'+idx+'"':'disabled')+' style="left:'+x+'px;top:'+y+'px;--tone:'+col+'" class="dot '+(active?'open':played?'past':blocked||n.y<next?'dim':'')+'">'+icon(played?'star':id,played?lemon:col,20)+'</button>'
  }
  const rowNos=run.route.map(([n])=>'<small style="top:'+(pos(n)[1]-9)+'px">'+(off+n.y+1)+'</small>').join('')
  const legend=Object.values(types).map(([n,i,col])=>'<span>'+icon(i,col,17)+' '+n+'</span>').join('')
- const info=options.map((n,i)=>'<button data-t="go'+i+'">'+icon(types[n.type][1],types[n.type][2])+' '+types[n.type][0]+' <small>'+({shop:'购买 · 精简',event:'选择遭遇',rest:'休整 · 锻牌',chest:'挑选遗物'}[n.type]||roster[n.mob][0])+'</small></button>').join('')
- pop(viewOnly?'overview':'map','第 '+(a+1)+' 幕　'+acts[a],'<div class="mapwrap"><div class="chart"><svg viewBox="0 0 455 593">'+lines+'</svg>'+nodes+rowNos+'</div><div class="side">'+topLine()+'<h3>'+(viewOnly?'第 '+run.floor+' 层 · '+tableSpec.title:'第 '+(run.floor+1)+' 层 · 选择路线')+'</h3><div class="roads">'+info+'</div><div class="legend">'+legend+'</div><div class="maptools"><button data-t="deck">牌组</button> <button data-t="bag">背包</button> <button data-t="'+(viewOnly?'resumeGame':'home')+'">'+(viewOnly?'返回球台':'主菜单')+'</button></div><small>升阶 '+run.asc+'　·　'+(viewOnly?'本层进度已保存':'向上攀登，亮起的节点可进入')+'</small></div></div>',false)
+ const fork=options.length>1
+ const info=options.map((n,i)=>{
+  if(fork){
+   const lane=['左路','中路','右路'][n.x-1]
+   const stops=run.route.slice(next,split).map(row=>types[row.find(t=>t.x===n.x).type])
+   const label=lane+'　'+stops.map(s=>s[0]).join(' → ')
+   return '<button class="fork" data-t="go'+i+'" aria-label="'+label+'" title="'+label+'"><b>'+lane+'</b><span>'+stops.map(([,id,color])=>icon(id,color,22)).join('<i>›</i>')+'</span></button>'
+  }
+  return '<button data-t="go'+i+'">'+icon(types[n.type][1],types[n.type][2])+' '+types[n.type][0]+' <small>'+({shop:'购买 · 精简',event:'选择遭遇',rest:'休整 · 锻牌',chest:'挑选遗物'}[n.type]||roster[n.mob][0])+'</small></button>'
+ }).join('')
+ pop(viewOnly?'overview':'map','第 '+(a+1)+' 幕　'+acts[a],'<div class="mapwrap"><div class="chart"><svg viewBox="0 0 455 593">'+lines+'</svg>'+nodes+rowNos+'</div><div class="side">'+topLine()+'<h3>'+(viewOnly?'第 '+run.floor+' 层 · '+tableSpec.title:'第 '+(run.floor+1)+' 层 · '+(fork?'选择路线':'继续前进'))+'</h3><div class="roads">'+info+'</div><div class="legend">'+legend+'</div><div class="maptools"><button data-t="deck">牌组</button> <button data-t="bag">背包</button> <button data-t="'+(viewOnly?'resumeGame':'home')+'">'+(viewOnly?'返回球台':'主菜单')+'</button></div><small>升阶 '+run.asc+'　·　'+(viewOnly?'本层进度已保存':fork?'从左到右查看沿途房间':'沿当前路线前进')+'</small></div></div>',false)
 }
 function upgrade(id){run.up.push(id);milestone('upgrade')}
 function startPath(i){

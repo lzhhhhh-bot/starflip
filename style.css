@@ -239,6 +239,11 @@ button:disabled{opacity:.48}
 .side h3{font:24px Pixel;color:var(--mint);margin:27px auto 20px}
 .roads{flex-direction:column;gap:12px}
 .roads button{width:100%;text-align:left;padding:12px}
+.roads .fork{display:flex;align-items:center;gap:20px;line-height:1.2}
+.fork b{color:var(--mint);font-size:20px}
+.fork span{display:flex;align-items:center;gap:9px}
+.fork i{color:#a6a0d5;font-style:normal;font-size:18px}
+.mobile .fork span{gap:18px}
 .roads small{float:right;margin-top:3px}
 .legend{display:grid;grid-template-columns:repeat(3,1fr);margin:27px 0;color:#d1c9ed;font-size:16px}
 .maptools{font-size:18px;margin-bottom:15px}
