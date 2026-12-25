@@ -2,7 +2,7 @@
 // Discovery opens an item in its own pool. It never inserts one into the current deck.
 const discoveryNames={
  hero0:'绯羽胜场',hero1:'凛胜场',hero2:'星巫胜场',win:'战斗胜利',elite:'击败精英',
- boss:'击败守门人',event:'完成奇遇',upgrade:'锻造卡牌',loop:'完成回环',
+ boss:'击败巨兽',event:'完成奇遇',upgrade:'锻造卡牌',loop:'完成回环',
  jackpot:'触发奖池',combo:'联携回合',clear:'登顶星塔'
 }
 const discoveryRules={card:new Map(),relic:new Map()}
@@ -100,7 +100,7 @@ function collectionView(){
   const fraction=rule?v/rule.goal:1
   const tag=categories[kind][group]+(card?' · '+obj.cost+' 能量':'遗物')
   const name=card?obj.name:obj[0],desc=card?obj.desc.replaceAll('|',' '):obj[1]
-  const art=card?'<div class="art" data-art="'+id+'"><canvas width="64" height="40"></canvas></div>':'<div class="art">'+icon(['relic','skull','help'][group],['#ffd766','#ff8497','#c396ff'][group],34)+'</div>'
+  const art=card?'<div class="art" data-art="'+id+'"><canvas width="64" height="40"></canvas></div>':'<div class="art">'+icon(['relic','alien','help'][group],['#ffd766','#ff8497','#c396ff'][group],34)+'</div>'
   const foot='<span>'+(rule?discoveryNames[rule.key]+'　'+v+' / '+rule.goal:'初始可用')+'</span>'+(open?'<b>已解锁</b>':'待解锁')
   const html='<div class="entry '+(open?'':'locked ')+(recent?'new':'')+'">'+art+'<div><div class="head"><strong>'+name+'</strong>'+(recent?'<em>新</em>':'')+'<small>'+tag+'</small></div><div class="desc">'+desc+'</div><div class="foot">'+foot+'</div><div class="line"><i style="width:'+fraction*100+'%"></i></div></div></div>'
   return {kind,group,open,recent,fraction,html,token:rule?.token}

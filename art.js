@@ -15,7 +15,8 @@ const icons={
  launch:'M2 1h3v2h3v2h3v2h3v2h-3v2H8v2H5v2H2z',gem:'M2 2h12v2h2v3l-8 9-8-9V4h2zM3 4v2h3V4zm5 0v2h5V4zm-4 4 4 5-2-5z',
  lab:'M3 1h10v2h-2v3l5 7v2H0v-2l5-7V3H3zM7 3v4L5 9h6L9 7V3z M4 11v2h2v-2z',
  relic:'M5 1h6v2h3v2h2v6h-2v2h-3v2H5v-2H2v-2H0V5h2V3h3zM8 3l-1 4-4 1 4 1 1 4 1-4 4-1-4-1z',
- skull:'M4 1h8v1h2v2h1v7h-3v4h-2v-2H9v2H7v-2H6v2H4v-4H1V4h1V2h2zM3 5v4h4V6zM13 5 9 6v3h4z',
+ alien:'M2 1h2v2h2v1h4V3h2V1h2v3h-2v1h2v2h2v5h-2V9h-1v4h-2v2H9v-2H7v2H5v-2H3V9H2v3H0V7h2V5h2V4H2zM4 7v3h3V8H6V7zM12 7h-2v1H9v2h3z',
+ eclipse:'M6 0h4v2h3v2h2v3h1v2h-1v3h-2v2h-3v2H6v-2H3v-2H1V9H0V7h1V4h2V2h3zM2 8l3 3h6l3-3-3-3H5zM7 5h2v6H7z',
  star:'M6 1h4v4h6v3h-2v2h-2v5H9v-2H7v2H4v-5H2V8H0V5h6z',back:'M9 1H6v2H4v2H2v2H0v2h2v2h2v2h2v2h3v-3H7v-2H5V9h10V7H5V6h2V4h2z'
 };
 function icon(id,c='currentColor',n=20){return '<svg width="'+n+'" height="'+n+'" viewBox="0 0 16 16" fill="'+c+'" shape-rendering="crispEdges"><path fill-rule="evenodd" d="'+icons[id]+'"/></svg>'}
@@ -30,29 +31,6 @@ function pixel(c){
 }
 function glow(c,x,y,r,col,alpha=1){
  const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,col+'00');c.save();c.globalAlpha*=alpha;c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);c.restore()
-}
-function cosmos(el,local=0){
- const w=el.width,h=el.height,c=el.getContext('2d'),{rect,line,star,dot,circle}=pixel(c),R=rng(391+local)
- rect(0,0,w,h,local?'#171135':'#070820')
- const p=local===2?'#ff5143':local===3?'#196bf7':'#9b38f8'
- glow(c,w*.52,h*.64,w*.65,p,local?.72:.21)
- for(let i=0;i<160;i++){
-  let x=R()*w,y=h*(.43+.28*sin(x/w*7+.4)+(R()-.5)*.42)
-  glow(c,x,y,R()*h*.21+3,i%3?p:'#326bff',local?.14:.065)
- }
- for(let i=0;i<w*h*.006;i++){
-  let x=R()*w,y=R()*h,col=pick(['#686099','#6467ac','#565292','#ab89fc','#b6d9ff'])
-  if(i%36)dot(x,y,col);else star(x,y,1+Math.floor(R()*2),col)
- }
- if(local){
-  for(let i=0;i<2;i++)for(let x=0;x<w;){let a=Math.floor(3+R()*10),b=Math.floor(h*(.71+R()*.27+i*.08))
-   rect(x,b,a,h,i?'#090924':'#261154');if(i%3===0)line(x+2,b,x+2,b-R()*7,'#29174c')
-   for(let j=x+1;j<x+a-1;j+=3)for(let k=b+1;k<h;k+=4)if(R()<.36)rect(j,k,1,2,i?'#ec468d':grape)
-   x+=a+1}
- }else{
-  for(let i=0;i<18;i++){let x=R()*w,y=R()*h;line(x,y,x-6,y+3,'#454980');star(x-6,y+3,1,'#a2beef')}
-  for(const [x,y] of [[.018*w,h*.25],[w*.97,h*.8],[w*.23,h*.03]]){glow(c,x,y,14,'#534fff');star(x,y,3,'#96acff');dot(x,y,'white')}
- }
 }
 function logo(){
  const {line,poly,star,circle}=pixel($('comet').getContext('2d'))
@@ -149,6 +127,5 @@ function fit(){
  const w=mobile?700:1320,h=mobile?1240:820,z=Math.min(innerWidth/w,innerHeight/h)
  document.body.classList.toggle('mobile',mobile)
  $('game').style.transform='translate(-50%,-50%) scale('+z+')'
- $('space').width=Math.ceil(innerWidth/2);$('space').height=Math.ceil(innerHeight/2);cosmos($('space'))
 }
 fit();logo();window.addEventListener('resize',fit)

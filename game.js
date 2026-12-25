@@ -70,10 +70,10 @@ function encounter(){
 }
 function enemyUI(){
  const id=run.node.mob
- $('beast').src=foeArt(id)
- cosmos($('sky'),1+tier())
- const hue=(Math.floor(id/3)*43+id*17)%360
- $('beast').style.filter='hue-rotate('+hue+'deg) drop-shadow(0 0 6px '+(id>=27?lemon:id>=18?rose:grape)+')'
+ const portrait=$('beast')
+ portrait.alt=roster[id][0]
+ portrait.src=foeArt(id)
+ $('vista').setAttribute('aria-label','查看'+portrait.alt+'的特性与对策')
  put('route','第 '+run.floor+' / 45 层 <span>'+types[run.node.type][0]+'</span>')
 }
 function deal(){
@@ -293,7 +293,7 @@ function pause(){
  if(!modal)pop('pause','暂停','<p>历史单轮最高分 '+fmt(meta.best)+'</p><button data-do="close">继续游戏</button> <button data-t="home">保存并退出</button>',false)
 }
 function guide(){
- pop('help','怎么玩','<article><b>'+tableSpec.title+' · '+tableSpec.help+'</b><br>敌人生命降至 55% 后，下轮开启上层挡板，左右键同步控制。'+surges[run.level][1]+'<br>每轮首个落靶锁一颗备用球，上限三颗，下一轮起点发射键上方释放。<br>① 点左上角查看联携。按顺序打出能量允许的牌，点已出的牌可撤回。<br>② 空格或点击发射。按 A / D、方向键或触摸台面两侧，看准来球点按回击，长按只能挡球。每轮首次回击加 4 甲，凛加 9 甲。全部掉球或倒计时结束后结算。<br>③ 清空字母靶再撞金星 ×5，上轨回环 ×2，点亮四星 ×3 并分球。基础分 × 倍率得到分数，高分段的伤害增幅逐渐放缓，参考预计伤害。<br>④ 敌人存活就会反击，并施加一轮限制。双重封锁会落下障碍并减半得分。打败第 45 层的守门人即可登顶。<br>⑤ 进度按轮保存在当前浏览器。地图上的精英和奇遇各有专属遗物。</article>')
+ pop('help','怎么玩','<article><b>'+tableSpec.title+' · '+tableSpec.help+'</b><br>敌人生命降至 55% 后，下轮开启上层挡板，左右键同步控制。'+surges[run.level][1]+'<br>每轮首个落靶锁一颗备用球，上限三颗，下一轮起点发射键上方释放。<br>① 点左上角查看联携。按顺序打出能量允许的牌，点已出的牌可撤回。<br>② 空格或点击发射。按 A / D、方向键或触摸台面两侧，看准来球点按回击，长按只能挡球。每轮首次回击加 4 甲，凛加 9 甲。全部掉球或倒计时结束后结算。<br>③ 清空字母靶再撞金星 ×5，上轨回环 ×2，点亮四星 ×3 并分球。基础分 × 倍率得到分数，高分段的伤害增幅逐渐放缓，参考预计伤害。<br>④ 敌人存活就会反击，并施加一轮限制。双重封锁会落下障碍并减半得分。打败第 45 层的巨兽即可登顶。<br>⑤ 进度按轮保存在当前浏览器。地图上的精英和奇遇各有专属遗物。</article>')
 }
 $('dialog').onclick=e=>{
  const task=e.target.closest('[data-t]')?.dataset.t
@@ -321,7 +321,7 @@ $('dialog').onclick=e=>{
 $('pop').onclick=e=>{if(e.target===$('pop'))back()}
 $('choose').onclick=showCombos;$('fire').onclick=launch;$('pause').onclick=pause
 $('guide').onclick=guide;$('wallet').onclick=$('lab').onclick=()=>mapView(true)
-$('intent').onclick=enemyDetails
+$('vista').onclick=$('intent').onclick=enemyDetails
 $('hand').onclick=e=>{const t=e.target.closest('[data-play]');if(t)play(+t.dataset.play)}
 $('buildInfo').onclick=showCombos;$('cycle').onclick=()=>handCycle()
 $('deck').onclick=deckPanel;$('relics').onclick=bagPanel

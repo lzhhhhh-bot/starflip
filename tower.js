@@ -2,7 +2,7 @@
 // Board indices are independent of both enemy scaling and route generation.
 const acts=['星港废墟','熔铁穹城','月蚀王庭']
 const types={
- fight:['战斗','sword','#fee4c6'],elite:['精英','skull','#ff7192'],boss:['守门人','skull','#ffca46'],
+ fight:['战斗','sword','#fee4c6'],elite:['精英','alien','#ff7192'],boss:['巨兽','eclipse','#ffca46'],
  rest:['营火','heart','#ff906b'],shop:['商店','gem','#5effc7'],event:['奇遇','help','#c597ff'],chest:['宝箱','relic','#ffd567']
 }
 const tier=()=>Math.floor((Math.max(1,run.floor)-1)/15)
@@ -14,7 +14,7 @@ const moreRelics=[
  ['航行日志','每次奇遇额外获得 12 金'],['爆破针','每轮首次击中金星破靶'],['潮汐表','每次救球时倍率翻倍'],['旧军徽','每轮首次回击额外加 4 甲'],
  ['空投箱','每场战斗首轮多 1 能量'],['指北针','每轮首次回击直冲金星'],['反物质','每轮撞柱两次后锁球'],['螺旋桨','战斗限时增加 2 秒'],
  ['追星仪','首轮发射一颗球上轨'],['红移石','每轮第 3 连击分裂一球'],['白银沙漏','每轮首次撞柱点一星'],['小王冠','每轮首次落靶连烧一靶'],
- ['收束器','二阶段每轮加 5 护甲'],['零点钥匙','每战第二轮自动解封'],['猎手腰带','精英和守门人战每轮救球一次']
+ ['收束器','二阶段每轮加 5 护甲'],['零点钥匙','每战第二轮自动解封'],['猎手腰带','精英和巨兽战每轮救球一次']
 ]
 const potions=[
  ['急救剂','回复 24 血'],['星火剂','本轮能量 +2'],['铁壁剂','本轮护甲 +18'],['孵化剂','发射多 2 球'],
@@ -248,7 +248,7 @@ function startPath(i){
 }
 function enemyDetails(){
  const f=foeIntent()
- pop('enemy',roster[run.node.mob][0],'<article><b>常驻特性</b><br>'+f.trait+'<br><br><b>'+f.name+'　预计攻击 '+f.attack+'</b><br>'+f.desc+'<br><br>护甲抵消后预计承受 '+Math.max(0,f.attack-mod.armor)+' 点伤害。</article>')
+ pop('enemy',roster[run.node.mob][0],'<div class="habitat"><img class="foePortrait" src="'+foeArt(run.node.mob)+'" alt=""></div><p class="fieldNote">'+fieldNotes[roster[run.node.mob][1]]+'</p><article><b>常驻特性</b><br>'+f.trait+'<b class="nextMove">'+f.name+'　预计攻击 '+f.attack+'</b>'+f.desc+'<br>护甲抵消后预计承受 '+Math.max(0,f.attack-mod.armor)+' 点伤害。</article>')
 }
 function wonFight(){
  const elite=run.node.type==='elite',boss=run.node.type==='boss'
@@ -364,4 +364,4 @@ function towerClick(a){
  if(a.startsWith('pay'))pay(i)
  if(a.startsWith('option'))eventChoice(i)
 }
-function foeArt(id){return face(3+roster[id][1])}
+function foeArt(id){return 'enemies/'+roster[id][1]+'.webp'}
