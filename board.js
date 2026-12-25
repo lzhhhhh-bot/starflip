@@ -61,15 +61,15 @@ function makeStage(){
  }
  for(let i=-6;i<=6;i++)path([[i*48,374],[i*48,645]],'#393073',1)
  for(let y=400;y<641;y+=25)path([[-250,y],[250,y]],'#342961',1)
- for(let i=0;i<3;i++){
+ if(run.level===0)for(let i=0;i<3;i++){
   c.save();c.translate(332,244);c.rotate(-.22+i*.22)
   ellipse(0,0,197-i*16,97+i*34,null,i===1?'#694087':'#42428b',1.5);c.restore()
  }
- for(let i=-2;i<=2;i++){
+ if(run.level===0)for(let i=-2;i<=2;i++){
   let x=-20+i*54;path([[x,59],[x,116]],'#221449',11);path([[x,65],[x,112]],'#b68afb',3)
   for(const y of [59,116]){let [a,b]=project(x,y,4);ellipse(a,b,6,5,'#291f70','#ac91ed',2);ellipse(a,b,2,2,'white')}
  }
-  
+
  for(let i=-1;i<=1;i+=2){
   let x=-20+i*211
   for(let y=142;y<=352;y+=21){let [X,Y]=project(x,y);shape([[X-5,Y+4],[X,Y-3],[X+5,Y+4]],null,i<0?'#3c8aca':'#a543ac',3,false)}
@@ -81,6 +81,7 @@ function makeStage(){
  for(let y=167;y<=453;y+=30){
   let [X,Y]=project(227,y);shape([[X-8,Y+6],[X,Y-2],[X+8,Y+6]],null,y>400?lemon:'#8b628c',4,false)
  }
+ if(run.level===0){
  const [cx,cy]=project(-21,381)
  c.save();c.translate(cx,cy);c.rotate(-.32)
  glow(c,0,0,80,'#9322fc',.75);ellipse(0,0,69,20,'','#7d49b6',6)
@@ -94,6 +95,7 @@ function makeStage(){
   c.beginPath();c.ellipse(0,0,70,18,0,-.24,3.38);c.strokeStyle=color;c.lineWidth=w;c.stroke()
  }
  shape(starPath(32,-28,11,4),'white');shape(starPath(-48,17,8,4),mint);c.restore()
+ }else drawDeckArt()
  for(let i=0;i<ramps.length;i++){
   const [x,y]=ramps[i],co=i?rose:ice
   block([[x-18,y-20],[x+18,y-20],[x+19,y+20],[x-19,y+20]],6,'#150e3d','#30226a')
@@ -112,7 +114,7 @@ function makeStage(){
   block(p,16,'#120e31',i?'#9c235b':'#1e5894')
   path([...p,p[0]],side,3,17)
   beam([p[0],p[2]],side,2,17)
-  let [x,y,a,b]=bumpGate[i];beam([[x,y],[a,b]],side,2)
+
   beam(i?[[172,370],[123,430]]:[[-218,370],[-169,430]],'#b977ff',1,13)
   for(let j=0;j<16;j++){
    const [X,Y]=project(m*261,118+24*j,12);ellipse(X,Y,4.4,4,'#0b092c')
@@ -123,12 +125,13 @@ function makeStage(){
    path([[x,y],[x+m*10,y-14]],side,5,4)
   }
  }
+ for(const [x,y,a,b] of tableSpec.bars)beam([[x,y],[a,b]],x>0?rose:mint,2)
  // The arch carries an inset lamp sign above the playfield.
  c.save();c.translate(0,-24)
  const placard=[[-148,12],[-129,-21],[126,-21],[148,12],[115,48],[-115,48]]
  block(placard,18,'#48205d','#140c29','#f361a9')
  for(let i=0;i<13;i++){let [x,y]=project(-113+i*19,-12,18);ellipse(x,y,2,2,i%2?lemon:'#fc7937')}
- label('STARFLIP',354,56,31,lemon,'#fd5944','monospace')
+ label(tableSpec.title,354,55,27,lemon,'#bb314e')
  for(let s of [-1,1]){
   let x=354+s*110
   shape(starPath(x,55,13),lemon,'#f4555c',2)
@@ -160,11 +163,12 @@ function bumper(i,hot){
  c.restore()
 }
 
-function paddle(side){
- const [x,y,a,b]=flipper(side),t=side<0?mint:rose
+function paddle(side,upper=false){
+ const [x,y,a,b]=upper?upperArm(side):flipper(side),t=upper?lemon:side<0?mint:rose
  const [X,Y,f]=project(x,y,14),[A,B]=project(a,b,14)
  const rot=Math.atan2(B-Y,A-X),len=Math.hypot(A-X,B-Y)
  c.save();c.translate(X,Y);c.rotate(rot)
+ if(upper)c.scale(1,.63)
  for(let d=0;d<2;d++){
   c.save();if(d===0)c.translate(0,side<0?8:-8)
   c.beginPath();c.arc(0,0,17,PI*.5,PI*1.5);c.lineTo(len,-10);c.arc(len,0,10,-PI*.5,PI*.5);c.closePath()
@@ -172,7 +176,7 @@ function paddle(side){
  }
  shape([[8,-11],[len,-7],[len+1,1],[5,2]],'#fffde1')
  ellipse(0,0,11,11,'#121337','#e7efff',2);ellipse(0,0,6,6,'#7568ab')
- for(let x=26;x<60;x+=10)shape([[x,-5],[x+7,0],[x,6]],null,'#2c1c56',3,false)
+ for(let x=26;x<(upper?45:60);x+=10)shape([[x,-5],[x+7,0],[x,6]],null,'#2c1c56',3,false)
  c.restore()
 }
 function sphere(b){
@@ -192,7 +196,7 @@ function draw(now){
  c=ctx;c.clearRect(0,0,708,600);c.save()
  if(shake>0)c.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake)
  c.drawImage(stage,0,0)
- for(let i=0;i<5;i++)bumper(i,heat[i])
+ for(let i=0;i<studs.length;i++)bumper(i,heat[i])
  for(const v of rocks){
   let [x,y]=v
   const oct=Array.from({length:8},(_,i)=>[x+cos(i*PI/4)*23,y+sin(i*PI/4)*23])
@@ -200,11 +204,11 @@ function draw(now){
   let [X,Y]=project(x,y,22);label('×',X,Y,30,'#ff7947')
  }
  for(let i=0;i<4;i++){
-  const on=(Math.floor(now/165)+i)%4===0,[X,Y]=project(-101+i*54,85)
+  const on=(Math.floor(now/165)+i)%4===0,[X,Y]=project(...tableSpec.stars[i])
   if(on)glow(c,X,Y,16,'#fffbc6',.65)
  }
  if(mod.save>0)beam([[-79,569],[40,569]],mint,2,4)
- animateMachine(now);paddle(-1);paddle(1)
+ animateMachine(now);if(surge){paddle(-1,true);paddle(1,true)}paddle(-1);paddle(1)
  if(!balls.length&&phase==='prep'){
   sphere({x:227,y:480+sin(now/408)*4,z:4,r:14,tint:'#fff5a2',tail:[]})
   for(let i=0;i<Math.min(7,mod.count-1);i++)sphere({x:227,y:448-i*24,z:4,r:10,tint:mint,tail:[]})
@@ -246,7 +250,7 @@ function segment(b,p,dir=0){
  }
 }
 function emitBall(i=0,spawn=null){
- const a={x:227,y:484,z:0,vx:0,vy:-1000,vz:0,r:mod.r,tint:[lemon,mint,rose,ice,grape][i%5],tail:[],age:-i*.148,pad:0,wall:0,jet:0,bumps:[0,0,0,0,0],wait:0,step:0}
+ const a={x:227,y:484,z:0,vx:0,vy:-1000,vz:0,r:mod.r,tint:[lemon,mint,rose,ice,grape][i%5],tail:[],age:-i*.148,pad:0,wall:0,jet:0,bumps:studs.map(()=>0),wait:0,step:0}
  if(spawn)Object.assign(a,{x:spawn.x,y:spawn.y,z:spawn.z,age:1,vx:-spawn.vx+52,vy:-520,jet:.4})
  balls.push(a)
 }
@@ -276,10 +280,14 @@ function simulate(dt){
   if(b.x>190&&b.y<105&&b.vx>0)b.vx*=-1
   if(b.x>192&&b.y>110){b.x=192-b.r;b.vx=-Math.abs(b.vx)}
   if(b.y<23){b.y=24;b.vy=Math.abs(b.vy)}
+  if(surge){
+   surgedField(b,dt)
+   if(b.z<24){segment(b,upperArm(-1),-1);segment(b,upperArm(1),1)}
+  }
   if(b.z<24){
-   checkMachine(b)
-   for(const [x,y] of ramps)if(b.jet<=0&&b.vy< -40&&Math.abs(x-b.x)<20&&Math.abs(y-b.y)<22){
-    if(b.vy< -245){b.ride={rev:x>0,d:0};tone(260,.75,'triangle',.16,0,1210)}
+   checkMachine(b,dt)
+   for(const [x,y,index,rev] of ramps)if(b.jet<=0&&b.z<24&&b.vy< -40&&Math.abs(x-b.x)<24&&Math.abs(y-b.y)<22){
+    if(b.vy< -245){b.ride={index,rev,d:0};tone(260,.75,'triangle',.16,0,1210)}
     else {b.vz=425;b.vy=-480}
     b.jet=.9;reward(b,'jump',180,x,y)
    }

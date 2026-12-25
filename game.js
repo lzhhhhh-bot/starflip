@@ -14,7 +14,7 @@ card('超载',2,4,lemon,'最终倍率|直接 ×4',m=>m.mult*=4)
 card('穿星',1,5,grape,'穿透障碍和星柱|星柱分 ×3',m=>{m.ghost=true;m.stud*=3})
 card('长翼',1,6,lime,'挡板加长|回击加 240 分',m=>{m.long+=16;m.flip+=240})
 card('失重',1,7,mint,'重力减 35%|飞跃加 400 分',m=>{m.gravity*=.65;m.jump+=400})
-card('热修',1,8,rose,'发射时回 12 血|基础分 +120',m=>{m.heal+=12;m.base+=120})
+card('热修',1,8,rose,'发射时回 8 血|基础分 +120',m=>{m.heal+=8;m.base+=120})
 card('折射',0,9,lemon,'每次撞墙|额外 +30 分',m=>m.wall+=30)
 card('焰分身',1,0,'#ff7e69','第 3 连击时|分裂出 2 球',m=>m.split+=2)
 card('流星雨',2,1,rose,'额外发射 3 球|重力 +15%',m=>{m.count+=3;m.gravity*=1.15})
@@ -28,11 +28,11 @@ card('逆转',1,4,lemon,'每打过一张牌|倍率再 ×1.7',m=>m.mult*=1.7**m.p
 card('奇点',2,5,grape,'每 8 连击|倍率 ×4',m=>m.voids++)
 card('跃迁',1,6,mint,'飞跃或救球|倍率 ×2',m=>m.air*=2)
 card('反应炉',1,1,'#ff924f','额外发射 1 球|倍率 ×1.6',m=>{m.count++;m.mult*=1.6})
-const starts=[[0,1,2,3,4,10,11,12,9,3],[13,1,14,3,4,6,15,9,7,3],[17,0,16,3,4,18,2,9,8,3]]
+const starts=[[0,1,2,3,4,10,11,12,9,3],[13,1,14,3,4,6,15,9,7,3],[17,0,16,3,4,18,2,9,8,6]]
 const relics=[['双轨炮','每轮额外发射一球'],['不灭灯芯','每轮自动救球 1 次'],['星图','基础倍率 ×2'],['熔核','每次碰撞加 80 分'],['晶能电池','出牌能量 +1'],['守卫','每轮护甲 +8'],['回声','连锁每 4 击多乘 1.5']]
 const lab=[['生命舱','生命上限 +12',5,3],['聚能器','基础分 +100',5,3],['备用电池','每场首轮能量 +1',1,9],['引力臂','挡板延长 6',2,6]]
 const foes=['夜翼魔蝠','熔铁蛮牛','虚空主教','蚀月妖蝠','苍炎暴君','终焉星皇']
-const hpTable=[600,1800,5500,18000,72000,240000],moves=['陨石封路','得分减半','倍率上限 ×6','重力 +45%','双重封锁']
+const hpTable=Balance.hp,moves=['陨石封路','得分减半','倍率上限 ×6','重力 +45%','双重封锁']
 const has=i=>run.items.includes(i)
 let liftAge=[0,0]
 let meta={stars:0,levels:[0,0,0,0],best:0,mute:false,hero:0},run,mod,phase='prep',balls=[],held=[false,false],flips=[0,0],heat=[0,0,0,0,0],rocks=[],fx=[],shake=0,simTime=0,limit=13
@@ -41,14 +41,14 @@ try{Object.assign(meta,JSON.parse(localStorage.starflip1||'{}'))}catch{}
 function save(){try{localStorage.starflip1=JSON.stringify(meta)}catch{}}
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const face=i=>'p'+i+'.webp',put=(id,s)=>$(id).innerHTML=s
-const mx=()=>100+run.levels[0]*12,atk=()=>[13,16,19,24,28,35][run.level],intent=()=>[0,1,3,2,4][(run.level+run.turn-1)%5]
-const score=()=>Math.floor(chips*mult*(run.curse===1||run.curse===4?.5:1)),damage=()=>Math.floor(score()/100)
+const mx=()=>100+run.levels[0]*12,atk=()=>Balance.attack[run.level],intent=()=>[0,1,3,2,4][(run.level+run.turn-1)%5]
+const score=()=>Math.floor(chips*mult*(run.curse===1||run.curse===4?.5:1)),damage=()=>Balance.damage(score())
 const energy=()=>3+Number(has(4))+(run.turn===1?run.levels[2]:0)
 const maxMult=()=>run.curse===2?6:65536
 const iconBtn=(id,s,col,n,extra='')=>put(id,icon(s,col,n)+extra)
 function begin(i){
  closePop();meta.hero=i;save()
- run={hero:i,level:0,turn:1,hp:100+meta.levels[0]*12,levels:meta.levels.slice(),items:[],deck:[...starts[i]],draw:[],discard:[],total:0,earned:0}
+ run={reserve:0,hero:i,level:0,turn:1,hp:100+meta.levels[0]*12,levels:meta.levels.slice(),items:[],deck:[...starts[i]],draw:[],discard:[],total:0,earned:0}
  $('face').src=$('jump').src=face(i)
  $('game').style.setProperty('--hero',heroes[i][5])
  put('hero',heroes[i][0]);iconBtn('swap','swap',mint,18,' 换人')
@@ -56,7 +56,7 @@ function begin(i){
 }
 function encounter(){
  const l=run.level
- drops.fill(1);lit.fill(false);makeStage()
+ surge=false;configureTable(l);lit.fill(false);makeStage()
  run.enemy=hpTable[l];run.turn=1;run.curse=-1
  if(l===0){hand=run.deck.slice(0,5);run.draw=shuffle(run.deck.slice(5))}
  else{run.draw=shuffle(run.deck.slice());if(run.newCard!=null){run.draw.splice(run.draw.indexOf(run.newCard),1);run.draw.unshift(run.newCard);run.newCard=null}deal()}
@@ -74,9 +74,12 @@ function deal(){
  }
 }
 function prep(){
+ const nextSurge=run.enemy<=hpTable[run.level]*.55
+ if(nextSurge&&!surge)toast('二阶段 · '+surges[run.level][0]+' · 上层挡板开启')
+ surge=nextSurge;reserveOn=false
  phase='prep';if(lit.every(Boolean))lit.fill(false);used=[];balls=[];fx=[];hits=0;liftAge=[0,0];flips=[0,0];held=[false,false];simTime=0;featured=false;cutTime=timer=0
  $('cut').className='';$('hit').textContent='';$('triggers').textContent=''
- rocks=run.curse===0||run.curse===4?[[-84,276],[48,276],[-20,146]]:[]
+ rocks=run.curse===0||run.curse===4?tableSpec.blocks:[]
  build()
 }
 function build(){
@@ -89,6 +92,7 @@ function build(){
   mod.played++
  })
  mod.long=Math.min(28,mod.long);mod.r=Math.min(18,mod.r);mod.count=Math.min(8,mod.count)
+ mod.released=reserveOn?Math.min(run.reserve,8-mod.count):0;mod.count+=mod.released
  chips=mod.base+mod.dust*used.length;mult=Math.min(maxMult(),mod.mult)
  ui()
 }
@@ -102,6 +106,7 @@ function play(i){
 }
 function launch(){
  if(modal||phase!=='prep')return
+ run.reserve-=mod.released
  phase='live';run.hp=Math.min(mx(),run.hp+mod.heal);limit=13
  for(let i=0;i<mod.count;i++)emitBall(i)
  riff([220,330,440,660,880]);tone(90,.36,'sawtooth',.08,0,540)
@@ -123,10 +128,12 @@ function reward(b,k,v,x,y,col=mint){
  const count=['jump','flip','stud','warp','drop','loop','constellation'].includes(k)
  if(count)hits++
  let factor=1,special=''
- if(k==='loop'){special='回环 ×2';factor=2}
+ if(k==='loop'){factor=b.turbo?4:2;b.turbo=false;special='回环 ×'+factor}
  if(k==='constellation'){special='四星 ×3';factor=3}
- if(k==='warp')special='传送 +190'
+ if(k==='warp'){factor=portalEvent(b);special=factor>1?'潮汐 ×3':'传送 +190'}
+ if(k==='stud'&&col===lemon)goldEvent(b)
  if(k==='stud'&&col===lemon&&!drops.some(Boolean)){factor=5;drops.fill(1);special='奖池 ×5';riff([523,659,784,1046,1318])}
+ if(k==='drop'&&!mod.bank&&run.reserve<3){mod.bank=true;run.reserve++;special='锁球 +1'}
  if(k==='jump'||k==='save')factor*=mod.air
  if(k==='jump')v+=mod.jump
  if(k==='wall')v+=mod.wall
@@ -135,6 +142,7 @@ function reward(b,k,v,x,y,col=mint){
   v*=mod.stud
  }
  if(k==='flip'){
+  if(!mod.parry){mod.parry=true;const guard=run.hero===1?9:4;mod.armor+=guard;special='回击 +'+guard+' 甲';showLife()}
   v+=mod.flip
   if(run.hero===1)factor*=2
   if(mod.blade>0&&balls.length<8){mod.blade--;emitBall(balls.length,b)}
@@ -202,12 +210,15 @@ function update(){
   put('tips',damage()>=run.enemy?'已达斩杀线！':'看准时机点按挡板')
  }
 }
+function showLife(){
+ put('life',icon('heart',rose,24)+bar(run.hp,mx())+(mod.armor?icon('shield',mint,18)+mod.armor:''))
+}
 function ui(){
  const ready=phase==='prep',live=phase==='live'
  iconBtn('wallet','gem',grape,24,' '+meta.stars)
  put('turn','回合 '+run.turn)
- put('life',icon('heart',rose,24)+bar(run.hp,mx())+(mod.armor?icon('shield',mint,18)+mod.armor:''))
- put('monster','<strong>'+foes[run.level]+'</strong>'+bar(run.enemy,hpTable[run.level]))
+ showLife()
+ put('monster','<strong>'+(surge?'Ⅱ · ':'')+foes[run.level]+'</strong>'+bar(run.enemy,hpTable[run.level]))
  put('intent',icon('sword',rose,23)+' 预告攻击 <b>−'+atk()+'</b><div>下轮 · '+moves[intent()]+'</div>')
  iconBtn('relics','relic',lemon,21,' 遗物 '+run.items.length)
  iconBtn('deck','deck',ice,21,' 牌组 '+run.deck.length+' 张')
@@ -216,6 +227,7 @@ function ui(){
  put('hand',hand.map((id,k)=>tile(id,k)).join(''));paintAll($('hand'))
  $('hand').classList.toggle('locked',!ready)
  put('tips',ready?(used.length?mod.count+' 球 · 救球 '+mod.save+' 次':'点击手牌强化弹球'):'本轮结算')
+ reserveLabel()
  $('fire').disabled=!ready
  put('fire',ready?icon('launch','#431c33',24)+' 发射弹球':phase==='counter'?'敌方行动':'伤害结算')
  put('keys',document.body.classList.contains('mobile')?'点按台面左右侧接球':(ready?'<kbd>空格</kbd> 发射　':'')+'<kbd>A</kbd> <kbd>D</kbd> 挡板')
@@ -240,7 +252,7 @@ function select(){
 function loot(){
  const options=shuffle([...Array(10).keys(),10+3*run.hero,11+3*run.hero,12+3*run.hero,19,20,21]).slice(0,2)
  const r=pick(relics.map((_,i)=>i).filter(i=>!has(i)))
- pop('loot','击破！星核 +'+(run.level+2),'<p>选择一件战利品，进入下一关并回复 10 点生命</p><div class="draft">'+options.map(i=>tile(i)).join('')+'<button data-do="relic'+r+'">'+icon('relic',lemon,54)+'<b>'+relics[r][0]+'</b>'+relics[r][1]+'</button></div><button class="return" data-do="rest">放弃奖励 · 额外回复 30</button>',false)
+ pop('loot','击破！星核 +'+(run.level+2),'<p>下一关　<strong style="color:var(--mint)">'+layouts[run.level+1].title+'</strong>　'+layouts[run.level+1].brief+'</p><p>选择一件战利品，进入下一关并回复 '+Balance.rest+' 点生命</p><div class="draft">'+options.map(i=>tile(i)).join('')+'<button data-do="relic'+r+'">'+icon('relic',lemon,54)+'<b>'+relics[r][0]+'</b>'+relics[r][1]+'</button></div><button class="return" data-do="rest">放弃奖励 · 额外回复 30</button>',false)
  $('dialog').querySelectorAll('.card').forEach(e=>e.dataset.do='get'+e.dataset.art)
 }
 function finish(won){
@@ -263,7 +275,7 @@ function pause(){
  if(!modal)pop('pause','暂停','<p>历史单轮最高分 '+fmt(meta.best)+'</p><button data-do="close">继续游戏</button> <button data-do="pick">重新选人</button>',false)
 }
 function guide(){
- pop('help','怎么玩','<article>① 点左上角换人。按顺序打出能量允许的牌，点已出的牌可撤回。<br>② 空格或点击发射。按 A / D、方向键或触摸台面两侧，看准来球点按回击，长按只能挡球。掉球或 13 秒后结算。<br>③ 打落 ABC 三靶后撞金星 ×5，冲上箭头轨道回环 ×2，点亮上方四星 ×3 并分裂一球。传送、星柱、回击、飞跃、靶牌、回环和四星都计连击。蓝色基础分 × 红色倍率，每 100 分造成 1 伤害，倍率最高 65,536。高分触发角色慢镜特写。<br>④ 敌人存活就会反击，并施加一轮限制。双重封锁会落下障碍并减半得分。击败 6 名敌人即可通关。<br>⑤ 过关可选新牌或遗物。星核能永久强化下一局，进度保存在当前浏览器。</article>')
+ pop('help','怎么玩','<article><b>'+tableSpec.title+' · '+tableSpec.help+'</b><br>敌人生命降至 55% 后，下轮开启上层挡板，左右键同步控制。'+surges[run.level][1]+'<br>每轮首个落靶锁一颗备用球，上限三颗，下一轮起点发射键上方释放。<br>① 点左上角换人。按顺序打出能量允许的牌，点已出的牌可撤回。<br>② 空格或点击发射。按 A / D、方向键或触摸台面两侧，看准来球点按回击，长按只能挡球。每轮首次回击加 4 甲，凛加 9 甲。掉球或 13 秒后结算。<br>③ 清空字母靶再撞金星 ×5，上轨回环 ×2，点亮四星 ×3 并分球。基础分 × 倍率得到分数，高分段的伤害增幅逐渐放缓，参考预计伤害。<br>④ 敌人存活就会反击，并施加一轮限制。双重封锁会落下障碍并减半得分。击败 6 名敌人即可通关。<br>⑤ 过关可选新牌或遗物。星核能永久强化下一局，进度保存在当前浏览器。</article>')
 }
 $('dialog').onclick=e=>{
  const a=e.target.closest('[data-do]')?.dataset.do
@@ -285,7 +297,7 @@ $('dialog').onclick=e=>{
   if(a==='rest')run.hp+=30
   else if(a.startsWith('get')){run.deck.push(i);run.newCard=i}
   else run.items.push(i)
-  run.hp=Math.min(mx(),run.hp+10)
+  run.hp=Math.min(mx(),run.hp+Balance.rest)
   closePop();run.level++;encounter()
  }
 }
@@ -314,6 +326,7 @@ window.addEventListener('keydown',e=>{
  if(e.code==='Escape'||e.code==='KeyP')return modal?back():pause()
  if(modal)return
  if(e.code==='Space'){e.preventDefault();launch()}
+ if(e.code==='KeyR'&&phase==='prep'&&run.reserve)$('unlock')?.click()
  if(/^Digit[1-5]$/.test(e.code))play(Number(e.code[5])-1)
  if(['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(e.code)){downKeys.add(e.code);input()}
 })

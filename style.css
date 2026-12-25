@@ -168,3 +168,12 @@ kbd{border-radius:4px;font:16px Pixel;box-shadow:0 2px #726f94;padding:3px 6px;b
 .mobile #call b{font-size:60px}
 .mobile .card span{font-size:17px}
 @media(hover:none){.card:hover:enabled,button:hover:enabled{transform:none;filter:none}}
+#tips{height:25px}
+#unlock{height:36px;padding:0 13px;color:var(--gold);line-height:29px;position:relative;top:-6px;font-size:18px}
+#dialog.help article{line-height:1.55;font-size:20px}
+#dialog.help b{color:var(--mint)}
+.mobile #dialog.help article{line-height:1.67;font-size:23px}
+#toast{top:19%;pointer-events:none}
+#status{font-size:18px;top:40px;left:50%;padding:2px 9px}
+#triggers{top:375px;font-size:25px}
+.mobile #unlock{height:35px;top:-9px}
