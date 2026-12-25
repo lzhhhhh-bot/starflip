@@ -101,6 +101,43 @@ function painting(el,type,tint){
   star(32,20,6,hi)
  }else if(type===8){
   poly([15,11,23,12,26,5,32,5,37,11,42,6,49,7,53,16,48,24,32,36,15,23,12,16],rose);star(32,19,9,hi);star(21,14,3,'white')
+ }else if(type>=10){
+  const ring=(x,y,a,b,col,tilt=0)=>{for(let i=0;i<TAU;i+=.035)dot(x+a*cos(i),y+b*sin(i)+tilt*cos(i),col)}
+  const flame=(x,y,n)=>{
+   poly([x-n,y,x-n,y-9,x-4,y-5,x+2,y-18,x+3,y-6,x+n+1,y-10,x+n,y+2,x+1,y+n],tint)
+   poly([x-5,y,x,y-9,x+5,y,x+2,y+5,x-3,y+5],lemon);star(x,y,4,hi)
+  }
+  switch(type){
+   case 10:flame(32,23,11);ring(32,29,20,5,rose);ring(32,28,20,5,hi);break
+   case 11:for(let i=0;i<3;i++){rect(11+15*i,24,12,9,rose);flame(17+15*i,22-i%2*4,8)}break
+   case 12:for(let k=0;k<2;k++)for(let j=0;j<50;j++){const y=21+k*8-10*sin(j/12)-j/5;rect(57-j,y,1,3,tint);dot(57-j,y,hi)}orb(39,9,7,tint);break
+   case 13:for(let k=0;k<2;k++){let x=30+k*18,y=11+k*15;poly([x-27,y+13,x,y-7,x+5,y+6],tint);line(x-17,y+8,x,y,hi,2);orb(x,y,7,rose)}break
+   case 14:poly([13,34,23,17,32,15,30,12,54,4,48,20,37,23,40,25,22,31],tint);line(9,37,49,9,hi,2);star(34,20,5,lemon);break
+   case 15:for(let s of [-1,1])for(let j=0;j<3;j++)poly([32,28,32+s*(22-3*j),j*7+3,32+s*15,20+j*4],j%2?lemon:tint);flame(32,23,7);break
+   case 16:case 17:case 19:
+    for(let k=0;k<(type===16?1:2);k++){
+     const x=a=>type===19&&k?64-a:a+(type===17?k*14-7:0)
+     line(x(14),34,x(25),25,lemon,3);poly([x(21),25,x(42),6,x(52),4,x(48),13,x(28),30],tint)
+     line(x(23),25,x(49),6,hi,2);line(x(18),20,x(30),33,lemon,3);star(x(25),27,4,hi)
+    }star(36,17,5,hi);break
+   case 18:for(let n=15;n>=3;n-=4)circle(32,20,n,n%8===7?tint:dark)
+    line(10,20,54,20,hi);line(32,2,32,38,hi);star(32,20,5,hi);break
+   case 20:for(let x=9;x<56;x++){let y=18+(x-32)**2/42;rect(x,y,1,6,tint);dot(x,y,hi);if(x%6===0)rect(x,y+5,3,9,ice)}orb(32,10,6,ice);break
+   case 21:for(let i=0;i<4;i++){circle(14+i*10,28-i*4,7,tint);circle(14+i*10,28-i*4,6,dark)}orb(45,15,10,tint);break
+   case 22:for(let x of [16,48]){for(let n=0;n<4;n++)ring(x,20,5+n,12+n,n===2?hi:tint,x===16?6:-6)}line(16,20,48,20,hi,2);orb(34,20,6,mint);break
+   case 23:poly([24,3,40,3,47,20,40,36,24,36,17,20],tint);poly([26,6,38,6,44,20,38,33,26,33,20,20],dark);line(24,22,37,9,hi,2);line(26,27,41,12,tint,2);star(40,8,5,hi);break
+   case 24:for(let [x,y,a,b] of [[11,29,21,9],[21,9,33,23],[33,23,49,10],[49,10,52,30],[52,30,11,29]]){line(x,y,a,b,tint,2);star(x,y,6,hi)}break
+   case 25:for(let i=0;i<4;i++)line(18,27,56-i*5,3+i*5,tint,2);star(19,26,13,lemon);star(19,26,8,hi);break
+   case 26:circle(32,20,17,tint);circle(32,20,14,dark);for(let n=0;n<12;n++)rect(31+12*sin(n*PI/6),19+12*cos(n*PI/6),2,2,hi)
+    line(32,20,32,9,hi,2);line(32,20,24,24,tint,2);star(32,20,4,hi);break
+   case 27:rect(18,6,29,25,hi);for(let i=0;i<2;i++){rect(15,4+i*24,34,6,tint);rect(16,4+i*24,32,2,hi)}for(let i=0;i<3;i++)rect(22,13+i*5,16-i*3,2,grape);star(41,23,6,rose);break
+   case 28:ring(32,20,24,9,tint,9);ring(32,20,22,9,hi,9);ring(32,20,24,9,tint,-9);orb(44,9,6,tint);orb(19,29,5,mint);break
+   case 29:circle(31,22,14,tint);circle(31,22,7,dark);rect(17,6,28,16,dark);for(let x of [17,38]){rect(x,5,7,17,tint);rect(x,5,7,6,hi)}star(31,11,7,lemon);break
+   case 30:circle(32,16,11,hi);circle(32,16,7,dark);rect(16,15,32,19,tint);rect(19,17,26,14,dark);orb(32,23,6,tint);break
+   case 31:for(let k=0;k<4;k++){let x=10+13*k,y=29-k*6;ring(x,y,8,4,tint,-4);ring(x,y+1,8,4,hi,-4)}star(30,20,13,lemon);star(30,20,9,hi);break
+   case 32:for(let i=0;i<3;i++){const x=43-i*7,y=8+i*9;circle(x,y,6,tint);circle(x,y,4,dark);rect(x-24,y+4,24,2,hi)}break
+   case 33:rect(14,10,36,23,tint);rect(17,13,30,17,dark);rect(13,17,38,3,tint);rect(29,9,6,23,lemon);star(32,19,9,hi);break
+  }
  }else{
   for(let i=0;i<8;i++){line(32,22,32+cos(i*.785)*20,22+sin(i*.785)*16,tint,2)}
   circle(32,21,12,tint);circle(32,21,10,dark);star(32,21,9,hi);star(32,21,4,lemon)

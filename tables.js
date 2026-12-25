@@ -141,7 +141,8 @@ const surges=[
 let surge=false,reserveOn=false
 function upperArm(side){
  const spec=surges[run.level],i=side<0?2:4,x=spec[i],y=spec[i+1],ang=.28-flips[side<0?0:1]*.8
- return [x,y,x-side*54*cos(ang),y+54*sin(ang)]
+ const len=54+(mod.reach||0)
+ return [x,y,x-side*len*cos(ang),y+len*sin(ang)]
 }
 function surgedField(b,dt){
  const x=b.x+20,y=b.y-240
@@ -157,6 +158,7 @@ function surgedField(b,dt){
 }
 function reserveLabel(){
  if(phase!=='prep'||!run.reserve)return
+ if(!mod.dispel&&run.curse===9)return put('tips','锁球冻结 · 可用解封')
  const n=Math.min(run.reserve,8-mod.count+(reserveOn?mod.released:0))
  put('tips','<button id="unlock"'+(n?'':' disabled')+'>'+('◆'.repeat(run.reserve))+ (n?(reserveOn?' 取消释放':' 释放 '+n+' 球'):' 弹球已满')+'</button>')
  $('unlock').onclick=()=>{if(phase==='prep'&&!modal){reserveOn=!reserveOn;build();riff([440,660,880])}}

@@ -208,12 +208,13 @@ function draw(now){
   if(on)glow(c,X,Y,16,'#fffbc6',.65)
  }
  if(mod.save>0)beam([[-79,569],[40,569]],mint,2,4)
- animateMachine(now);if(surge){paddle(-1,true);paddle(1,true)}paddle(-1);paddle(1)
+ animateMachine(now);if(surge||mod.arms){paddle(-1,true);paddle(1,true)}paddle(-1);paddle(1)
+ drawEffects()
  if(!balls.length&&phase==='prep'){
   sphere({x:227,y:480+sin(now/408)*4,z:4,r:14,tint:'#fff5a2',tail:[]})
   for(let i=0;i<Math.min(7,mod.count-1);i++)sphere({x:227,y:448-i*24,z:4,r:10,tint:mint,tail:[]})
  }
- balls.filter(b=>b.age>=0).sort((a,b)=>a.y-b.y).forEach(sphere)
+ balls.filter(b=>b.age>=0&&!(b.waitUntil>simTime)).sort((a,b)=>a.y-b.y).forEach(sphere)
  for(let p of fx){
   const t=p.life/p.full
   c.globalAlpha=Math.min(1,t*2)
@@ -259,6 +260,8 @@ function simulate(dt){
  for(let j=0;j<2;j++)liftAge[j]=held[j]?liftAge[j]+dt:0
  for(let j=0;j<2;j++)flips[j]=clamp(flips[j]+(held[j]?12:-10)*dt,0,1)
  for(let b of balls.slice()){
+  if(b.waitUntil>simTime)continue
+  if(b.repair){b.repair=false;mod.bridge=(mod.bridge||0)+1;signal(-20,533,'霜降',ice)}
   b.age+=dt;b.pad-=dt;b.wall-=dt;b.jet-=dt;b.wait-=dt
   if(b.age<0)continue
   if(!(b.step++%3)){b.tail.push([b.x,b.y,b.z+b.r]);if(b.tail.length>13)b.tail.shift()}
@@ -273,17 +276,20 @@ function simulate(dt){
    }
    b.vx=-520+Math.random()*110;b.vy=175+Math.random()*180;continue
   }
-  b.vy+=dt*585*mod.gravity;b.x+=b.vx*dt;b.y+=b.vy*dt
+  if(steer(b,dt))continue
+  fieldForces(b,dt)
+  b.vy+=dt*585*mod.gravity*(run.curse===10&&!mod.dispel?1+.78*sin(simTime*4):1);b.x+=b.vx*dt;b.y+=b.vy*dt
   b.vz-=dt*1750;b.z+=b.vz*dt
   if(b.z<0){b.z=0;b.vz=b.vz< -100?-b.vz*.22:0}
   for(const p of rails)segment(b,p)
   if(b.x>190&&b.y<105&&b.vx>0)b.vx*=-1
   if(b.x>192&&b.y>110){b.x=192-b.r;b.vx=-Math.abs(b.vx)}
   if(b.y<23){b.y=24;b.vy=Math.abs(b.vy)}
-  if(surge){
-   surgedField(b,dt)
+  if(surge||mod.arms){
+   if(surge)surgedField(b,dt)
    if(b.z<24){segment(b,upperArm(-1),-1);segment(b,upperArm(1),1)}
   }
+  if(b.ride)continue
   if(b.z<24){
    checkMachine(b,dt)
    for(const [x,y,index,rev] of ramps)if(b.jet<=0&&b.z<24&&b.vy< -40&&Math.abs(x-b.x)<24&&Math.abs(y-b.y)<22){
@@ -313,7 +319,10 @@ function simulate(dt){
     }
    }
   }
-  if(b.z<29){segment(b,flipper(-1),-1);segment(b,flipper(1),1)}
+  if(b.z<29){segment(b,flipper(-1),-1);if(!b.ride)segment(b,flipper(1),1)}
+  if(b.y>540&&mod.bridge>0&&Math.abs(b.x+20)<90&&b.vy>0){
+   mod.bridge--;b.y=520;b.vy=-808;b.vx=(b.x+20)*-2;reward(b,'save',80,b.x,b.y,ice)
+  }
   if(b.y>571&&mod.save){mod.save--;b.vy=-867;b.vx=90-Math.random()*240;b.y=530;b.z=8;reward(b,'save',80,b.x,b.y)}
   if(b.y>625||b.x< -268||b.x>265)balls.splice(balls.indexOf(b),1)
   const speed=Math.hypot(b.vx,b.vy)
