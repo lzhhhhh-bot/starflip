@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>星轨弹牌 · STARFLIP</title><meta name="theme-color" content="#090923"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ffd75f' d='M16 0L21 11 32 12 23 20 26 32 16 25 5 32 8 20 0 12 11 11Z'/%3E%3C/svg%3E"><link rel="stylesheet" href="style.css"></head>
+<body>
+<canvas id="space"></canvas>
+<main id="game">
+<div id="logo"><canvas id="comet" width="54" height="44"></canvas><div>星轨<span>弹牌</span><small>STARFLIP</small></div></div>
+<div id="tools"><button id="wallet" title="星核 · 局外成长"></button><button id="guide" title="玩法说明" aria-label="玩法说明"></button><button id="audio" title="声音设置" aria-label="声音设置"></button><button id="pause" title="暂停" aria-label="暂停"></button></div>
+<section class="box" id="pilot"><button id="choose"><img id="face" alt=""><span id="hero"></span><span id="swap"></span></button><div id="life"></div><div id="passive"></div></section>
+<section class="box" id="score"><header>本轮得分 <span id="turn"></span></header><div id="points"></div><div id="calc"><b id="chips"></b><span>×</span><b id="multi"></b></div><div id="dmg"></div></section>
+<section id="opponent" class="box"><header id="route"></header><div id="vista"><canvas width="152" height="89" id="sky"></canvas><img id="beast" alt=""><div id="hit"></div></div><div id="monster"></div><div id="intent"></div></section>
+<aside id="extras"><button id="lab"></button><button id="relics"></button></aside>
+<div id="field"><canvas width="708" height="600" id="table" aria-label="立体星轨弹球台，按住左右两侧操控对应挡板"></canvas><div id="status"></div><div id="triggers"></div></div>
+<section id="energy"><div id="charge"></div><div id="cells"></div><button id="deck"></button></section>
+<div id="hand"></div>
+<section id="action"><div id="tips"></div><button id="fire"></button><div id="keys"></div></section>
+<div id="ripple"></div><div id="cut"><div><img id="jump" alt=""><span id="call"></span></div></div>
+<div id="toast" role="status"></div>
+<div id="pop" hidden><section id="dialog" class="box" role="dialog" aria-modal="true"></section></div>
+</main>
+<script src="art.js"></script><script src="board.js"></script><script src="machine.js"></script><script src="sound.js"></script><script src="game.js"></script></body></html>
